@@ -1,5 +1,9 @@
 """The Daily Solana Research Formula - push-0100 entry program.
 
+Revision note (parent, 01:00 run): docstring clarified to name the two
+halves of the formula - the risk-gated screen (step 1) and the
+paper-gated retune rule (step 5) - entry text and output unchanged.
+
 Solana research formula: a three-times-daily (05:30/13:00/21:00 UTC)
 workflow that screens Jupiter's top-150 tokens with a liquidity floor,
 Pyth price confidence, Helius daily netflow, Jupiter slippage at $10k,
