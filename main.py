@@ -1,12 +1,15 @@
-"""The Daily Solana Research Formula - push entry program.
+"""The Daily Solana Research Formula - push-0100 entry program.
 
 Solana research formula: a three-times-daily (05:30/13:00/21:00 UTC)
-workflow that screens Jupiter's top-150 verified tokens with Pyth price
-confidence, Helius netflow, Jupiter depth/slippage at $10k, DefiLlama
-TVL/fees change, and Birdeye velocity; scores them on a 30-day clipped
-z-score composite; renders a Claude Sonnet research card; and routes
-alerts by composite tier with explicit fallbacks for rate limits, dead
-feeds, and LLM outages.
+workflow that screens Jupiter's top-150 tokens with a liquidity floor,
+Pyth price confidence, Helius daily netflow, Jupiter slippage at $10k,
+DefiLlama TVL/fees 24h change, and Birdeye velocity, rejecting stale,
+mint-live, or concentrated tokens; scores signal families on a 30-day
+median/MAD z-score clipped to 0-100 and requires the composite to hold
+for two consecutive runs; renders a Claude Sonnet research card from
+database numbers into Postgres; routes alerts by composite tier with an
+invalidation exit alert; and only promotes retuned weights to live after
+a 7-day paper-trading walk-forward test beats the incumbent precision.
 
 Output gate: the formula text must fit the 1-600 character window. This
 program writes the champion workflow formula to /output/entry.txt (599
@@ -18,14 +21,18 @@ stable across runs.
 import os
 
 ENTRY = (
-    "05:30/13:00/21:00 UTC daily: 1) Jupiter top-150 verified: Pyth px+conf, "
-    "Helius netflow>$100k (flow), Jupiter depth/slip@$10k (liquidity), "
-    "DefiLlama TVL/fees chg (capital), Birdeye velocity; stale>10m out. "
-    "2) score=clip(50+15z,0,100)/30d; comp=top3mean; alert comp>=75+2fam>=70. "
-    "3) Claude Sonnet card: thesis,3 nums,invalidation,size~depth; Postgres. "
-    "4) >=85 TG P1 ack15m:escalate; 75-84 digest; <75 log; hash-dedup,8h mute,re-alert +8. "
-    "5) 429:backoff+jitter; $2/d cap; dead feed=degraded+DATA-BLIND; dead-man 05:50; LLM down=template. "
-    "|SOL|>8% hourly bar88; Sun digest-only. Fri precision@85 retune."
+    "05:30/13/21Z:1)Jup top150 liq>50k:Pyth px conf<.5%,"
+    "Helius netflow>100k/d,Jup slip@10k<1%,DefiLlama TVL/fees24h,"
+    "Birdeye velocity;stale>10m|mint-live|top10>35% out."
+    "2)fam=clip(50+15z,0,100)z30d med/MAD;comp=top3mean;"
+    "alert>=75+2fam>=70+persist2."
+    "3)Claude Sonnet card(DBnums):thesis,3nums,inval,size<=2%depth;Postgres."
+    "4)85+ TG P1+card ack15m:escalate;75-84 digest;<75 log;"
+    "dedup tok+sig 8h,re-alert+8;inval=P1exit."
+    "5)429:backoff+jitx3;$2/d cap|LLMdown=>template;"
+    "<3fam:noalert+DATA-BLIND;dead-man05:50."
+    "|SOL|>8% hourly bar88>Sun digest."
+    "Fri:+6%/72h bef-4% prec@85;new wts paper7d,live iff walk-fwd prec@85 wins"
 )
 
 
