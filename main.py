@@ -1,8 +1,18 @@
 """The Daily Solana Research Formula - push entry program.
 
-Writes the champion workflow formula to /output/entry.txt (599 chars,
-inside the 1-600 character gate) and prints it to stdout. Deterministic:
-no network, no randomness, no environment reads.
+Solana research formula: a three-times-daily (05:30/13:00/21:00 UTC)
+workflow that screens Jupiter's top-150 verified tokens with Pyth price
+confidence, Helius netflow, Jupiter depth/slippage at $10k, DefiLlama
+TVL/fees change, and Birdeye velocity; scores them on a 30-day clipped
+z-score composite; renders a Claude Sonnet research card; and routes
+alerts by composite tier with explicit fallbacks for rate limits, dead
+feeds, and LLM outages.
+
+Output gate: the formula text must fit the 1-600 character window. This
+program writes the champion workflow formula to /output/entry.txt (599
+chars, inside the gate) and prints it to stdout. Deterministic: no
+network, no randomness, no environment reads, so the output bytes are
+stable across runs.
 """
 
 import os
@@ -19,9 +29,18 @@ ENTRY = (
 )
 
 
+OUTPUT_PATH = "/output/entry.txt"
+MIN_ENTRY_CHARS = 1
+MAX_ENTRY_CHARS = 600
+
+
 def main():
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8", newline="") as f:
+    assert MIN_ENTRY_CHARS <= len(ENTRY) <= MAX_ENTRY_CHARS, (
+        f"entry length {len(ENTRY)} outside "
+        f"{MIN_ENTRY_CHARS}-{MAX_ENTRY_CHARS} gate"
+    )
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
         f.write(ENTRY)
     print(ENTRY)
 
